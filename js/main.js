@@ -1,5 +1,4 @@
 import { generatePhotos } from './data.js';
+import { renderPhotos } from './gallery.js';
 
-const PHOTO_COUNT = 25;
-
-generatePhotos(PHOTO_COUNT);
+renderPhotos(generatePhotos(25));
