@@ -58,6 +58,7 @@ const showErrorMessage = () => {
 
 const showAlert = (message) => {
   const alertElement = document.createElement('div');
+  alertElement.classList.add('data-error');
   alertElement.style.zIndex = MESSAGE_Z_INDEX;
   alertElement.style.position = 'fixed';
   alertElement.style.left = '0';
