@@ -1,4 +1,6 @@
 import { isEscapeKey } from './util.js';
+import { resetScale } from './scale.js';
+import { initEffect, resetEffect } from './effect.js';
 
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
@@ -32,6 +34,8 @@ const showModal = () => {
 
 const hideModal = () => {
   formElement.reset();
+  resetScale();
+  resetEffect();
   pristine.reset();
   overlayElement.classList.add('hidden');
   document.body.classList.remove('modal-open');
@@ -113,3 +117,4 @@ const onFormSubmit = (evt) => {
 fileFieldElement.addEventListener('change', onFileInputChange);
 cancelButtonElement.addEventListener('click', onCancelButtonClick);
 formElement.addEventListener('submit', onFormSubmit);
+initEffect();
