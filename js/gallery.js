@@ -5,6 +5,8 @@ const picturesContainer = document.querySelector('.pictures');
 const listFragment = document.createDocumentFragment();
 
 const renderPhotos = (photos) => {
+  picturesContainer.querySelectorAll('.picture').forEach((element) => element.remove());
+
   photos.forEach((photo) => {
     const { url, description, likes, comments } = photo;
     const pictureElement = pictureTemplate.cloneNode(true);
