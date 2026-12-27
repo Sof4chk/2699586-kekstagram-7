@@ -1,5 +1,7 @@
 import { isEscapeKey } from './util.js';
 
+const COMMENTS_PER_PORTION = 5;
+
 const bigPhotoElement = document.querySelector('.big-picture');
 const bigPhotoImgElement = bigPhotoElement.querySelector('.big-picture__img img');
 const bigPhotoCloseElement = bigPhotoElement.querySelector('.big-picture__cancel');
@@ -8,7 +10,9 @@ const socialCommentsElement = bigPhotoElement.querySelector('.social__comments')
 const socialCommentCountElement = bigPhotoElement.querySelector('.social__comment-count');
 const likesCountElement = bigPhotoElement.querySelector('.likes-count');
 const commentsLoaderElement = bigPhotoElement.querySelector('.comments-loader');
-const commentsCountElement = bigPhotoElement.querySelector('.comments-count');
+
+let commentsShown = 0;
+let comments = [];
 
 const createComment = ({ avatar, name, message }) => {
   const avatarElement = document.createElement('img');
@@ -29,14 +33,25 @@ const createComment = ({ avatar, name, message }) => {
   return commentElement;
 };
 
-const renderComments = (comments) => {
-  socialCommentsElement.innerHTML = '';
-  const fragment = document.createDocumentFragment();
+const renderComments = () => {
+  commentsShown += COMMENTS_PER_PORTION;
 
-  comments.forEach((comment) => {
-    fragment.append(createComment(comment));
-  });
+  if (commentsShown >= comments.length) {
+    commentsLoaderElement.classList.add('hidden');
+    commentsShown = comments.length;
+  } else {
+    commentsLoaderElement.classList.remove('hidden');
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < commentsShown; i++) {
+    const commentElement = createComment(comments[i]);
+    fragment.append(commentElement);
+  }
+
+  socialCommentsElement.innerHTML = '';
   socialCommentsElement.append(fragment);
+  socialCommentCountElement.innerHTML = `${commentsShown} из <span class="comments-count">${comments.length}</span> комментариев`;
 };
 
 const onDocumentKeydown = (evt) => {
@@ -46,27 +61,37 @@ const onDocumentKeydown = (evt) => {
   }
 };
 
+const onCommentsLoaderClick = () => renderComments();
+
 function closeBigPhoto() {
   bigPhotoElement.classList.add('hidden');
   document.body.classList.remove('modal-open');
   document.removeEventListener('keydown', onDocumentKeydown);
+  commentsShown = 0;
 }
 
 bigPhotoCloseElement.addEventListener('click', closeBigPhoto);
+commentsLoaderElement.addEventListener('click', onCommentsLoaderClick);
 
 const openBigPhoto = (data) => {
   bigPhotoElement.classList.remove('hidden');
   document.body.classList.add('modal-open');
-  socialCommentCountElement.classList.add('hidden');
-  commentsLoaderElement.classList.add('hidden');
+  socialCommentCountElement.classList.remove('hidden');
   document.addEventListener('keydown', onDocumentKeydown);
 
-  commentsCountElement.textContent = data.comments.length;
   socialCaptionElement.textContent = data.description;
   bigPhotoImgElement.src = data.url;
   bigPhotoImgElement.alt = data.description;
   likesCountElement.textContent = data.likes;
-  renderComments(data.comments);
+
+  comments = data.comments;
+  if (comments.length > 0) {
+    renderComments();
+  } else {
+    socialCommentsElement.innerHTML = '';
+    commentsLoaderElement.classList.add('hidden');
+    socialCommentCountElement.innerHTML = '0 из <span class="comments-count">0</span> комментариев';
+  }
 };
 
 export { openBigPhoto };
