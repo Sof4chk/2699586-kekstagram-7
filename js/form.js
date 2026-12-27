@@ -1,6 +1,7 @@
 import { isEscapeKey } from './util.js';
 import { resetScale } from './scale.js';
 import { initEffect, resetEffect } from './effect.js';
+import { isMessageOpen } from './message.js';
 
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
@@ -13,12 +14,18 @@ const ErrorText = {
   INVALID_COMMENT: `Длина комментария не может составлять больше ${MAX_COMMENT_LENGTH} символов`,
 };
 
+const SubmitButtonText = {
+  IDLE: 'Опубликовать',
+  SENDING: 'Публикую...',
+};
+
 const formElement = document.querySelector('.img-upload__form');
 const overlayElement = formElement.querySelector('.img-upload__overlay');
 const cancelButtonElement = formElement.querySelector('.img-upload__cancel');
 const fileFieldElement = formElement.querySelector('.img-upload__input');
 const hashtagFieldElement = formElement.querySelector('.text__hashtags');
 const commentFieldElement = formElement.querySelector('.text__description');
+const submitButtonElement = formElement.querySelector('.img-upload__submit');
 
 const pristine = new Pristine(formElement, {
   classTo: 'img-upload__field-wrapper',
@@ -26,40 +33,7 @@ const pristine = new Pristine(formElement, {
   errorTextClass: 'img-upload__field-wrapper--error',
 });
 
-const showModal = () => {
-  overlayElement.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-  document.addEventListener('keydown', onDocumentKeydown);
-};
-
-const hideModal = () => {
-  formElement.reset();
-  resetScale();
-  resetEffect();
-  pristine.reset();
-  overlayElement.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-  document.removeEventListener('keydown', onDocumentKeydown);
-};
-
-const isTextFieldFocused = () =>
-  document.activeElement === hashtagFieldElement ||
-  document.activeElement === commentFieldElement;
-
-function onDocumentKeydown(evt) {
-  if (isEscapeKey(evt) && !isTextFieldFocused()) {
-    evt.preventDefault();
-    hideModal();
-  }
-}
-
-const onCancelButtonClick = () => {
-  hideModal();
-};
-
-const onFileInputChange = () => {
-  showModal();
-};
+let submitCallback = null;
 
 const normalizeTags = (tagString) => tagString
   .trim()
@@ -76,6 +50,66 @@ const hasUniqueTags = (value) => {
 };
 
 const hasValidComment = (value) => value.length <= MAX_COMMENT_LENGTH;
+
+const isTextFieldFocused = () =>
+  document.activeElement === hashtagFieldElement ||
+  document.activeElement === commentFieldElement;
+
+const toggleSubmitButton = (isDisabled) => {
+  submitButtonElement.disabled = isDisabled;
+  submitButtonElement.textContent = isDisabled
+    ? SubmitButtonText.SENDING
+    : SubmitButtonText.IDLE;
+};
+
+const onFormSubmit = (evt) => {
+  evt.preventDefault();
+
+  if (!pristine.validate()) {
+    return;
+  }
+
+  toggleSubmitButton(true);
+  submitCallback(new FormData(evt.target))
+    .finally(() => {
+      toggleSubmitButton(false);
+    });
+};
+
+const hideModal = () => {
+  if (overlayElement.classList.contains('hidden')) {
+    return;
+  }
+
+  formElement.reset();
+  pristine.reset();
+  resetScale();
+  resetEffect();
+  overlayElement.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+  document.removeEventListener('keydown', onDocumentKeydown);
+};
+
+const showModal = () => {
+  overlayElement.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  document.addEventListener('keydown', onDocumentKeydown);
+};
+
+function onDocumentKeydown(evt) {
+  if (isEscapeKey(evt) && !isTextFieldFocused() && !isMessageOpen()) {
+    evt.preventDefault();
+    hideModal();
+  }
+}
+
+const onCancelButtonClick = () => {
+  hideModal();
+};
+
+const onFileInputChange = () => {
+  showModal();
+};
 
 pristine.addValidator(
   hashtagFieldElement,
@@ -107,14 +141,13 @@ pristine.addValidator(
   ErrorText.INVALID_COMMENT
 );
 
-const onFormSubmit = (evt) => {
-  const isValid = pristine.validate();
-  if (!isValid) {
-    evt.preventDefault();
-  }
+const initUploadForm = (cb) => {
+  submitCallback = cb;
+  fileFieldElement.addEventListener('change', onFileInputChange);
+  cancelButtonElement.addEventListener('click', onCancelButtonClick);
+  formElement.addEventListener('submit', onFormSubmit);
+  initEffect();
 };
 
-fileFieldElement.addEventListener('change', onFileInputChange);
-cancelButtonElement.addEventListener('click', onCancelButtonClick);
-formElement.addEventListener('submit', onFormSubmit);
-initEffect();
+export { initUploadForm, hideModal };
+
